@@ -38,7 +38,7 @@ button.pri:disabled{opacity:.5}
   <button class="pri" id="send" onclick="enviar()">Registrar troca</button>
   <div id="msg"></div>
 </section>
-<section id="p2" class="hide"><div class="tools"><select id="eu" onchange="salvaEu();renderQuadro()"></select>
+<section id="p2" class="hide"><div class="tools"><input id="eu" class="busca" list="dlEu" placeholder="Buscar nome (digite parte do nome)" autocomplete="off" oninput="salvaEu();renderQuadro()"><datalist id="dlEu"></datalist>
   <select id="fq" onchange="renderQuadro()"><option value="">Todas</option><option>Pendente</option><option>Aprovada</option><option>Negada</option></select>
   <button class="pri" style="margin:0" onclick="loadQuadro()">Atualizar</button></div><div id="minhas"></div></section>
 
@@ -84,12 +84,12 @@ function enviar(){const f=$('funcao').value,ok=n=>D.militares.some(m=>m.nome===n
 function tab(n){[1,2].forEach(i=>{$('p'+i).classList.toggle('hide',i!==n);$('t'+i).classList.toggle('on',i===n)});
   if(n===2){fillEu();loadQuadro();}
 }
-function fillEu(){if($('eu').options.length)return;let s='';try{s=localStorage.getItem('meuNome')||'';}catch(e){}
-  $('eu').innerHTML='<option value="">Todos os militares</option>'+opt(D.militares.map(m=>m.nome).sort((a,b)=>a.localeCompare(b,'pt')));$('eu').value=s;}
+function fillEu(){if($('dlEu').options.length)return;let s='';try{s=localStorage.getItem('meuNome')||'';}catch(e){}
+  $('dlEu').innerHTML=opt(D.militares.map(m=>m.nome).sort((a,b)=>a.localeCompare(b,'pt')));$('eu').value=s;}
 function salvaEu(){try{localStorage.setItem('meuNome',$('eu').value);}catch(e){}}
 function loadQuadro(){api('getQuadro').then(l=>{QD=l;renderQuadro()}).catch(e=>{$('minhas').innerHTML='<div class="card">Erro ao carregar: '+e.message+'</div>'});}
-function renderQuadro(){const n=$('eu').value,s=$('fq').value;
-  const l=QD.filter(o=>(!n||o.solicitante===n||o.substituto===n)&&(!s||o.status===s));
+function renderQuadro(){const nf=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();const n=nf($('eu').value.trim()),s=$('fq').value;
+  const l=QD.filter(o=>(!n||nf(o.solicitante).includes(n)||nf(o.substituto).includes(n))&&(!s||o.status===s));
   $('minhas').innerHTML=cards(l)||'<div class="card">Nenhuma troca.</div>';}
 function cards(l){return l.map(o=>`<div class="card item ${o.status}"><span class="tag">${o.status}</span> <b>${o.solicitante}</b> → <b>${o.substituto}</b><br>
  <small>${o.funcao} • ${o.turno} • Troca: ${o.dataTroca} • Reposição: ${o.dataRep} (${o.turnoRep}) • Condutor: ${o.condutor}<br>
