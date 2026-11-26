@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#06273F">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    html { height: auto; min-height: 100%; }
+    body { padding-top: 80px; background-color: #f8f9fa; font-family: 'Segoe UI', sans-serif;
+           height: auto; min-height: 100%; overflow-x: hidden; overflow-y: auto; padding-bottom: 40px; }
+    .header-admin { background-color: #06273F; color: white; padding: 15px; border-bottom: 5px solid #D43439;
+      position: fixed; top: 0; left: 0; width: 100%; z-index: 1000; box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+    .card-item { background: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border: 1px solid #dee2e6;
+      height: auto; min-height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+    .card-header-top { background-color: #fff; border-bottom: 1px solid #dee2e6; padding: 10px; font-size: 0.85rem;
+      display: flex; justify-content: space-between; align-items: center; }
+    .email-destaque { font-weight: 600; color: #495057; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 85%; }
+    .block-info { padding: 0; flex-grow: 1; display: flex; flex-direction: column; }
+    .content-body { padding: 12px; }
+    .bg-troca { background-color: #f0f7ff; }
+    .header-troca { background-color: #e3f2fd; color: #0d6efd; padding: 8px 12px; font-weight: bold;
+      border-bottom: 1px solid #bbdefb; display: flex; justify-content: space-between; align-items: center; }
+    .bg-rep { background-color: #f1f8e9; }
+    .header-rep { background-color: #dcedc8; color: #33691e; padding: 8px 12px; font-weight: bold;
+      border-bottom: 1px solid #c5e1a5; display: flex; justify-content: space-between; align-items: center; }
+    .nome-sai { color: #d32f2f; font-weight: 600; }
+    .nome-entra { color: #2e7d32; font-weight: 600; }
+    .badge-status-ok { background-color: #198754; color: white; }
+    .badge-status-pend { background-color: #ffc107; color: black; }
+    .filter-bar { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 20px; }
+  </style>
+</head>
+<body>
+
+  <div class="header-admin">
+    <div class="d-flex justify-content-between align-items-center">
+      <h5 class="m-0"><i class="bi bi-shield-lock"></i> Gestão Operação Verão</h5>
+      <div>
+        <button class="btn btn-sm btn-outline-light" onclick="carregarDados()" title="Atualizar"><i class="bi bi-arrow-clockwise"></i></button>
+        <button class="btn btn-sm btn-outline-light" onclick="sair()" title="Sair"><i class="bi bi-box-arrow-right"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container-fluid mt-3" style="max-width: 1200px;">
+
+    <!-- Entrada com PIN -->
+    <div id="telaPin" class="row justify-content-center mt-5" style="display:none">
+      <div class="col-12 col-md-5">
+        <div class="filter-bar text-center">
+          <h5 class="mb-3"><i class="bi bi-key"></i> Acesso do administrador</h5>
+          <input type="password" id="pin" class="form-control form-control-lg text-center mb-3" placeholder="PIN" inputmode="numeric" autocomplete="off"
+                 onkeydown="if(event.key==='Enter')entrar()">
+          <button class="btn btn-danger w-100 fw-bold" onclick="entrar()">Entrar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Painel -->
+    <div id="painel" style="display:none">
+      <div class="filter-bar">
+        <div class="row g-2">
+          <div class="col-12 mb-2">
+            <div class="btn-group w-100" role="group">
+              <input type="radio" class="btn-check" name="filtroStatus" id="st1" value="PENDENTE" checked onclick="aplicarFiltros()">
+              <label class="btn btn-outline-danger fw-bold" for="st1"><i class="bi bi-exclamation-circle"></i> Pendentes</label>
+
+              <input type="radio" class="btn-check" name="filtroStatus" id="st2" value="FUTUROS" onclick="aplicarFiltros()">
+              <label class="btn btn-outline-primary" for="st2">Próximas</label>
+
+              <input type="radio" class="btn-check" name="filtroStatus" id="st3" value="TODOS" onclick="aplicarFiltros()">
+              <label class="btn btn-outline-secondary" for="st3">Histórico</label>
+            </div>
+          </div>
+          <div class="col-12">
+            <select id="filtroFuncao" class="form-select form-select-sm" onchange="aplicarFiltros()"><option value="">Todas as funções</option></select>
+          </div>
+          <div class="col-6">
+            <input type="date" id="filtroData" class="form-control form-control-sm" onchange="aplicarFiltros()">
+          </div>
+          <div class="col-6">
+            <input type="text" id="filtroNome" class="form-control form-control-sm" placeholder="Buscar nome..." onkeyup="aplicarFiltrosDebounce()">
+          </div>
+        </div>
+      </div>
+
+      <div id="listaSolicitacoes" class="row g-3"></div>
+    </div>
+
+  </div>
+
+  <script>
+// Endereço do aplicativo (Apps Script) que guarda os dados na planilha:
+const API_URL = 'https://script.google.com/macros/s/AKfycby4Dg3xoj7HekGdodWsWhQWLQFsCvT4rhxNPp8m9eqX6wFFyHPBwePlw1vDlUOZ_OgK/exec';
+function api(fn, args) {
+  return fetch(API_URL, { method: 'POST', redirect: 'follow', body: JSON.stringify({ fn: fn, args: args || [] }) })
+    .then(r => r.json())
+    .then(j => { if (j && j.error) throw new Error(j.error); return j.result; });
+}
+</script>
+  <script>
+    let eventosProcessados = [];
+    let PIN = '';
+    let debounceFiltro;
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    window.onload = function () {
+      try { PIN = localStorage.getItem('pinAdmin') || ''; } catch (e) {}
+      if (PIN) carregarDados(); else mostrarPin();
+    };
+
+    function mostrarPin() {
+      document.getElementById('painel').style.display = 'none';
+      document.getElementById('telaPin').style.display = '';
+    }
+    function entrar() {
+      PIN = document.getElementById('pin').value.trim();
+      if (!PIN) return;
+      carregarDados(true);
+    }
+    function sair() {
+      try { localStorage.removeItem('pinAdmin'); } catch (e) {}
+      PIN = ''; document.getElementById('pin').value = ''; mostrarPin();
+    }
+
+    function aplicarFiltrosDebounce() {
+      clearTimeout(debounceFiltro);
+      debounceFiltro = setTimeout(aplicarFiltros, 250);
+    }
+
+    function carregarDados(veioDoLogin) {
+      const container = document.getElementById('listaSolicitacoes');
+      document.getElementById('telaPin').style.display = 'none';
+      document.getElementById('painel').style.display = '';
+      container.innerHTML = '<div class="col-12 text-center mt-4"><div class="spinner-border text-primary"></div><p>Atualizando dados...</p></div>';
+
+      api('getDadosAdmin', [PIN])
+        .then(res => {
+          if (!res || !res.sucesso) {
+            try { localStorage.removeItem('pinAdmin'); } catch (e) {}
+            mostrarPin();
+            Swal.fire('Acesso negado', (res && res.erro) || 'Não foi possível entrar.', 'error');
+            return;
+          }
+          try { localStorage.setItem('pinAdmin', PIN); } catch (e) {}
+          processarEventos(res.dados || []);
+          atualizaFuncoes();
+          aplicarFiltros();
+        })
+        .catch(e => { mostrarPin(); Swal.fire('Erro', e.message, 'error'); });
+    }
+
+    // --- Separação dos cards: TROCA (azul) e REPOSIÇÃO (verde) ---
+    function processarEventos(dadosBrutos) {
+      eventosProcessados = [];
+      dadosBrutos.forEach(d => {
+        const cancelado = d.status === 'Negada';
+        const horarioTroca = d.funcao + ' • ' + d.turno;
+
+        eventosProcessados.push({
+          tipo: 'TROCA', funcao: d.funcao, id: d.id, timestamp: d.timestamp, dataVisual: d.dataTrocaVisual,
+          registro: d.registro, sai: d.solicitante, entra: d.substituto, horario: horarioTroca,
+          status: d.status === 'Aprovada' ? 'APROVADO' : 'PENDENTE', cancelado: cancelado
+        });
+
+        if (!cancelado) {
+          eventosProcessados.push({
+            tipo: 'REP', funcao: d.funcao, id: d.id, timestamp: d.timestampRep || 0, dataVisual: d.dataRepVisual,
+            registro: d.registro,
+            // Reposição: o substituto paga (sai), o solicitante recebe (entra)
+            sai: d.substituto, entra: d.solicitante, horario: d.funcao + ' • ' + d.turnoRep,
+            status: d.status === 'Aprovada' ? 'APROVADO' : 'PENDENTE', // a reposição acompanha a aprovação da troca
+            cancelado: false
+          });
+        }
+      });
+    }
+
+    function atualizaFuncoes() {
+      const sel = document.getElementById('filtroFuncao'), atual = sel.value;
+      const fs = [...new Set(eventosProcessados.map(e => e.funcao))].sort((x, y) => x.localeCompare(y, 'pt'));
+      sel.innerHTML = '<option value="">Todas as funções</option>' + fs.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join('');
+      sel.value = fs.indexOf(atual) >= 0 ? atual : '';
+    }
+
+    function aplicarFiltros() {
+      const funcaoFiltro = document.getElementById('filtroFuncao').value;
+      const termoNome = document.getElementById('filtroNome').value.toLowerCase();
+      const dataBusca = document.getElementById('filtroData').value;
+      const statusFiltro = document.querySelector('input[name="filtroStatus"]:checked').value;
+      const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+      const tsHoje = hoje.getTime();
+
+      const filtrados = eventosProcessados.filter(ev => {
+        let passaStatus;
+        if (statusFiltro === 'PENDENTE') passaStatus = !ev.cancelado && ev.status === 'PENDENTE' && ev.tipo === 'TROCA';
+        else if (statusFiltro === 'FUTUROS') passaStatus = (ev.timestamp >= tsHoje && !ev.cancelado);
+        else passaStatus = (ev.timestamp < tsHoje || ev.cancelado);
+
+        if (funcaoFiltro && ev.funcao !== funcaoFiltro) return false;
+        let passaNome = true;
+        if (termoNome) passaNome = ev.sai.toLowerCase().includes(termoNome) || ev.entra.toLowerCase().includes(termoNome);
+
+        let passaData = true;
+        if (dataBusca) {
+          const p = ev.dataVisual.split('/');
+          passaData = (`${p[2]}-${p[1]}-${p[0]}` === dataBusca);
+        }
+        return passaStatus && passaNome && passaData;
+      });
+
+      if (statusFiltro === 'TODOS') filtrados.sort((a, b) => b.timestamp - a.timestamp);
+      else filtrados.sort((a, b) => a.timestamp - b.timestamp);
+      renderizarCards(filtrados);
+    }
+
+    function renderCardNormal(ev) {
+      const troca = ev.tipo === 'TROCA';
+      const corClasse = troca ? 'bg-troca' : 'bg-rep';
+      const headerClasse = troca ? 'header-troca' : 'header-rep';
+      const icone = troca ? 'bi-calendar-event' : 'bi-arrow-repeat';
+      const labelTipo = troca ? 'TROCA DE SERVIÇO' : 'REPOSIÇÃO';
+
+      let botao = '';
+      if (troca && ev.status === 'PENDENTE') {
+        botao = `<button class="btn btn-sm w-100 mt-3 fw-bold btn-primary" onclick="acao(${ev.id}, 'aprovar_troca')">
+            <i class="bi bi-check2-square"></i> Aprovar</button>`;
+      } else if (!troca && ev.status === 'PENDENTE') {
+        botao = '<div class="small text-muted mt-3"><i class="bi bi-info-circle"></i> Será aprovada junto com a troca</div>';
+      }
+
+      const rodape = troca ? `
+        <div class="mt-auto px-3 pb-3 pt-2 d-flex gap-2 bg-white border-top">
+          <button class="btn btn-sm btn-outline-danger flex-grow-1" onclick="acao(${ev.id}, 'cancelar')">
+            <i class="bi bi-x-circle"></i> Reprovar</button>
+        </div>` : '';
+
+      return `
+        <div class="col-12 col-lg-6 col-xl-4">
+          <div class="card-item">
+            <div class="card-header-top">
+              <span class="email-destaque"><i class="bi bi-clock-history"></i> Registrado em ${esc(ev.registro)}</span>
+              <span class="badge bg-light text-secondary border">#${esc(ev.id)}</span>
+            </div>
+            <div class="block-info ${corClasse}">
+              <div class="${headerClasse}">
+                <span><i class="${icone}"></i> ${labelTipo} • ${esc(ev.dataVisual)}</span>
+                ${getBadgeHtml(ev.status)}
+              </div>
+              <div class="content-body">
+                <div class="d-flex justify-content-between mb-2">
+                  <div><small class="text-muted fw-bold">SAI:</small><br><span class="nome-sai">${esc(ev.sai)}</span></div>
+                  <div class="text-end"><small class="text-muted fw-bold">ENTRA:</small><br><span class="nome-entra">${esc(ev.entra)}</span></div>
+                </div>
+                <div class="pt-2 border-top border-secondary border-opacity-10 small">
+                  <i class="bi bi-clock"></i> <strong>${esc(ev.horario)}</strong>
+                </div>
+                ${botao}
+              </div>
+            </div>
+            ${rodape}
+          </div>
+        </div>`;
+    }
+
+    function renderCardCancelado(ev) {
+      return `
+        <div class="col-12 col-lg-6 col-xl-4">
+          <div class="card-item" style="background:#fff5f5; border-color:#ffcccc; opacity: 0.9;">
+            <div class="p-3 text-center text-danger">
+              <h5><i class="bi bi-x-octagon-fill"></i> REPROVADA</h5>
+              <div class="fw-bold">${esc(ev.dataVisual)} (#${esc(ev.id)})</div>
+              <div class="small">${esc(ev.sai)} x ${esc(ev.entra)}</div>
+              <div class="mt-3 d-flex gap-2 justify-content-center">
+                <button class="btn btn-sm btn-outline-secondary" onclick="acao(${ev.id}, 'reabrir')"><i class="bi bi-arrow-counterclockwise"></i> Reabrir</button>
+                <button class="btn btn-sm btn-dark" onclick="excluirDefinitivo(${ev.id})"><i class="bi bi-trash"></i> Apagar</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderizarCards(lista) {
+      const container = document.getElementById('listaSolicitacoes');
+      if (lista.length === 0) {
+        container.innerHTML = '<div class="col-12"><div class="alert alert-light text-center border">Nenhum registro encontrado.</div></div>';
+        return;
+      }
+      const fragment = document.createDocumentFragment();
+      lista.forEach(ev => {
+        const wrapper = document.createElement('div');
+        wrapper.innerHTML = ev.cancelado ? renderCardCancelado(ev) : renderCardNormal(ev);
+        fragment.appendChild(wrapper.firstElementChild);
+      });
+      container.innerHTML = '';
+      container.appendChild(fragment);
+    }
+
+    function getBadgeHtml(status) {
+      if (status === 'APROVADO') return '<span class="badge badge-status-ok"><i class="bi bi-check"></i> OK</span>';
+      return '<span class="badge badge-status-pend">PENDENTE</span>';
+    }
+
+    function acao(id, tipo) {
+      const textos = {
+        cancelar: 'Isso marcará a troca como REPROVADA.',
+        reabrir: 'A troca volta para PENDENTE.',
+        aprovar_troca: 'Aprovar a troca de serviço e a reposição?'
+      };
+      Swal.fire({
+        title: 'Confirmar?', text: textos[tipo] || '',
+        icon: tipo === 'cancelar' ? 'warning' : 'question',
+        showCancelButton: true, cancelButtonText: 'Voltar',
+        confirmButtonColor: tipo === 'cancelar' ? '#d33' : '#0d6efd', confirmButtonText: 'Sim'
+      }).then(r => { if (r.isConfirmed) executar('acaoAdmin', id, tipo); });
+    }
+
+    function excluirDefinitivo(id) {
+      Swal.fire({
+        title: 'APAGAR?', text: 'Vai deletar a linha da planilha.', icon: 'error',
+        showCancelButton: true, cancelButtonText: 'Voltar', confirmButtonColor: '#000', confirmButtonText: 'Apagar'
+      }).then(r => { if (r.isConfirmed) executar('excluirTrocaDefinitiva', id, null); });
+    }
+
+    function executar(funcao, id, tipo) {
+      Swal.fire({ title: 'Processando...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      (funcao === 'acaoAdmin' ? api('acaoAdmin', [PIN, id, tipo]) : api('excluirTrocaDefinitiva', [PIN, id]))
+        .then(res => {
+          if (res && res.sucesso) {
+            Swal.fire({ title: 'Sucesso', icon: 'success', timer: 1000, showConfirmButton: false });
+            carregarDados();
+          } else {
+            Swal.fire('Erro', (res && res.erro) || 'Falha.', 'error');
+          }
+        })
+        .catch(e => Swal.fire('Erro', e.message, 'error'));
+    }
+  </script>
+</body>
+</html>
