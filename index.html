@@ -45,7 +45,7 @@ button.pri:disabled{opacity:.5}
 </main>
 <script>
 // Endereço do aplicativo (Apps Script) que guarda os dados na planilha:
-const API_URL = 'https://script.google.com/macros/s/AKfycby4Dg3xoj7HekGdodWsWhQWLQFsCvT4rhxNPp8m9eqX6wFFyHPBwePlw1vDlUOZ_OgK/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbzQuKDKHcVdPYIJRcqu7cAKQADprbwybzsSrjEJ88IRJbTcZyhINet7br2jwCly8eUv/exec';
 function api(fn, args) {
   return fetch(API_URL, { method: 'POST', redirect: 'follow', body: JSON.stringify({ fn: fn, args: args || [] }) })
     .then(r => r.json())
